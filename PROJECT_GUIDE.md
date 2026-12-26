@@ -26,4 +26,11 @@ The source includes 430 dishes with spice level 0. We preserve the actual 0–5 
 - src/components holds reusable UI. src/lib and src/types hold shared helpers and types.
 - tests checks individual rules. evals will exercise full conversations.
 
-Next, create the database tables and import restaurants before dishes so every link is valid.
+## Second milestone — Supabase
+
+- `src/db/client.ts` connects Drizzle to the session pooler. It reads DATABASE_URL from .env.local and checks the server using the public certificate in certs/supabase.crt.
+- `src/db/catalog.sql` creates the tables and restricts direct browser access. Double precision keeps restaurant coordinates accurate for distance calculations.
+- `scripts/setup-db.mts` imports restaurants first, then their dishes in batches of 500. Both tables are filled in one transaction. Failed checks roll back the import.
+- `package.json` defines `npm run db:setup`. TypeScript allows explicit .ts imports in tsconfig.json so Node 24 can run the script without an extra package.
+
+For a fresh Supabase database, put the three original JSON files in data/ and the session pooler URL in .env.local as DATABASE_URL. Run `npm run db:setup` from the project root. Existing IDs are skipped. This command does not update existing rows or migrate old tables.

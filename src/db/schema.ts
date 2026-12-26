@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, real, text } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, integer, pgTable, real, text } from "drizzle-orm/pg-core";
 
 // Keep the original IDs because the competition tests refer to them directly.
 export const restaurants = pgTable("restaurants", {
@@ -7,8 +7,8 @@ export const restaurants = pgTable("restaurants", {
   city: text().notNull(),
   cuisine: text().notNull(),
   description: text().notNull(),
-  lat: real().notNull(),
-  lng: real().notNull(),
+  lat: doublePrecision().notNull(),
+  lng: doublePrecision().notNull(),
   rating: real().notNull(),
   open_hours: text().notNull(),
   is_open: boolean().notNull(),
