@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { z } from "zod";
-import restaurants from "../data/restaurants.json" with { type: "json" };
-import dishes from "../data/dishes.json" with { type: "json" };
-import intents from "../data/intents.json" with { type: "json" };
+import { dataset } from "./dataset.mts";
+const restaurants = dataset("restaurants");
+const dishes = dataset("dishes");
+const intents = dataset("intents");
 
 function checkIds(rows: { id: string | number }[], count: number) {
   assert.equal(rows.length, count);

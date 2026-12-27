@@ -101,3 +101,41 @@ One restaurant per cart. Budget is a hard limit. For an allowed total above ₹2
 The demo starts at PLACED, then reaches ACCEPTED at 30 seconds, PREPARING at 60, OUT_FOR_DELIVERY at 90 and DELIVERED at 120. Cancellation is available for the first 60 seconds. This accelerated clock is separate from the estimated delivery time.
 
 With the local server running, use `node --env-file=.env.local tests/catalog.mts` and `node --env-file=.env.local tests/commerce.mts`. The latter changes the age of its own temporary test order to verify every stage without waiting two minutes.
+
+## Fifth milestone — MCP
+
+The assistant asks which tools are available, then sends a tool name and arguments. For example, “make it two” becomes an update_cart request with a dish ID and quantity 2. The server checks the request and returns the updated total. Understanding the sentence belongs to the agent.
+
+- `src/app/mcp/route.ts` handles Streamable HTTP at /mcp. Each request has its own authenticated server instance.
+- `src/mcp/identity.ts` resolves the bearer token to a profile. Tool arguments cannot choose another user.
+- `src/mcp/schemas.ts` describes required inputs and the fields the client may receive.
+- `src/mcp/server.ts` connects nine tools to the same catalog and checkout code as the web app.
+- `tests/mcp.mts` uses the official TypeScript client and two temporary profiles. Run `node --env-file=.env.local tests/mcp.mts` with the app on port 3000.
+
+The server enforces valid confirmation IDs and explicit approval flags. The chat agent still has to show the preview and wait for a real user reply. A client sending confirmed=true cannot prove that a human said yes.
+
+## Sixth milestone — Genie chat
+
+Sign in, save preferences and open /chat. The chat remembers the last ten messages while the tab stays open. Your cart and order history live in Supabase.
+
+| File | Purpose |
+| --- | --- |
+| src/agent/genie.ts | Sends the current cart and preferences to Gemini, streams replies and asks MCP to review the cart after an edit. |
+| src/agent/session.ts | Connects an MCP client directly to the same server used by /mcp inside the app process. |
+| src/agent/approval.ts | Checks a separate, explicit user reply. Gemini cannot invoke place_order itself. |
+| src/app/api/chat/route.ts | Verifies the web session and streams text, tool names, cart changes and confirmations. |
+| src/app/chat/genie-chat.tsx | Shows the conversation, tool history, cart and review buttons. |
+| src/app/chat/voice.tsx and browser-speech.ts | Use the browser’s recognition and playback services by default. Choose English (India) or Hindi. Review the text before pressing Send. |
+| src/app/chat/sarvam-voice.tsx and src/app/api/voice/route.ts | Optional Sarvam mode. Enable only with available credits by setting NEXT_PUBLIC_VOICE_PROVIDER=sarvam and SARVAM_API_KEY, then restart or rebuild. |
+
+The browser may use its own online speech service. Support and available voices vary by device. Use Chrome on localhost or HTTPS and allow microphone access. Typing is always available. Run `node tests/voice.mts` to test simulated recognition events.
+
+Keep GOOGLE_GENERATIVE_AI_API_KEY and optional SARVAM_API_KEY in .env.local on the server. The default model is gemini-3.5-flash-lite. Set GEMINI_MODEL to change it. Gemini receives chat text, city, dietary preferences, allergens, budget and relevant tool results. The app does not include your saved street address or email in the prompt. Use synthetic data for demonstrations.
+
+Run `node tests/approval.mts` for offline confirmation checks. Run `node --experimental-transform-types --env-file=.env.local tests/genie.mts` for a live Gemini test using a temporary profile. This consumes Gemini quota. The test checks that the order only exists after approval, then removes the test profile and simulated order.
+
+### Walkthrough example
+
+“Give me samosa and veg biryani” used to trigger seven tool calls and a vague question. The menu lists Veg Dum Biryani, and the dataset has no samosa. Search now finds words in order even when another word sits between them. For simple dish lists with an empty cart, Genie checks each item through MCP and asks before adding a partial meal. More complex requests still go to Gemini.
+
+Run `node --experimental-transform-types --env-file=.env.local tests/meal.mts` to replay this case against the seeded database with a temporary Hyderabad profile. It checks the reply and verifies that only read tools ran.

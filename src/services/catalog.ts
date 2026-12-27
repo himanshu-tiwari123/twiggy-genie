@@ -22,6 +22,17 @@ type Restaurant = Position & {
 export type Customer = Omit<Profile, "address">;
 type Dish = typeof dishes.$inferSelect;
 
+// Allow intervening words, e.g. "veg biryani" matches "Veg Dum Biryani".
+export function matchesDish(name: string, query: string) {
+  const words = name.toLowerCase().match(/[\p{L}\p{M}\d]+/gu) ?? [];
+  const terms = query.toLowerCase().match(/[\p{L}\p{M}\d]+/gu) ?? [];
+  let next = 0;
+  for (const word of words) {
+    if (word === terms[next]) next++;
+  }
+  return terms.length > 0 && next === terms.length;
+}
+
 // Approximate travel at 20 km/h using the great-circle distance.
 export function travelMinutes(a: Position, b: Position) {
   const rad = Math.PI / 180;
@@ -42,7 +53,8 @@ export function matchingMenus(rows: { restaurant: Restaurant; dish: Dish }[],
   for (const { restaurant: r, dish } of rows) {
     if (!r.is_open || r.city !== profile.city || r.rating < (filter.min_rating ?? 0)) continue;
     if (filter.cuisine && !r.cuisine.toLowerCase().includes(filter.cuisine.toLowerCase())) continue;
-    if (filter.q && ![r.name, r.cuisine, dish.name].some(s => s.toLowerCase().includes(filter.q!.toLowerCase()))) continue;
+    if (filter.q && !matchesDish(dish.name, filter.q) &&
+      ![r.name, r.cuisine].some(s => s.toLowerCase().includes(filter.q!.toLowerCase()))) continue;
     if (!allowedDish(profile, dish) || dish.price > maxPrice) continue;
     if (filter.veg === "true" && dish.veg_type !== "veg") continue;
     if (dish.spice_level < (filter.min_spice ?? 0)) continue;

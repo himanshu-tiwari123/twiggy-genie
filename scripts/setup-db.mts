@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { connectDatabase } from "../src/db/client.ts";
 import { restaurants, dishes } from "../src/db/schema.ts";
-import places from "../data/restaurants.json" with { type: "json" };
-import menu from "../data/dishes.json" with { type: "json" };
+import { dataset } from "./dataset.mts";
+const places = dataset("restaurants");
+const menu = dataset("dishes");
 
 const db = connectDatabase();
 try {

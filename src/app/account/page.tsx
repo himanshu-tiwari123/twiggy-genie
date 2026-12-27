@@ -32,7 +32,8 @@ async function Account() {
     <section className="mt-8 rounded-3xl bg-white p-8">
       <h1 className="text-3xl font-bold">Your account</h1>
       <p className="my-5 break-words">Signed in as {user.email}</p>
-      <Link href="/order" className="mb-4 block font-bold text-orange-800 underline">Browse restaurants →</Link>
+      <Link href="/chat" className="mb-4 mr-4 inline-block font-bold text-orange-800 underline">Ask Genie ✦</Link>
+      <Link href="/order" className="mb-4 inline-block font-bold">Browse restaurants →</Link>
       {error ? <p role="alert">Could not load preferences. Please refresh.</p> : <ProfileForm profile={profile} />}
       <form action={signOut}>
         <button className="cursor-pointer rounded-xl bg-green-950 px-5 py-3 font-bold text-white">Sign out</button>
