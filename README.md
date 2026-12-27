@@ -1,5 +1,13 @@
 # Twiggy Genie
 
+## Your usual and live tracking
+
+In chat, try “What's my usual?” or “Order my usual”. Genie ranks dishes by the number of deliveries containing them in the last 20 completed orders. It breaks ties by recency, checks current availability and preferences, and suggests one serving at today's price. The chat shortcut and the read-only MCP tool `get_usual` use the same history. The shortcut only adds to an empty cart. Checkout still requires approval.
+
+Chat displays up to three recent tracking cards. Click a card to open the delivery map in My Orders. Existing active orders load when chat opens or the window regains focus. New chat orders start tracking immediately. The server checks the order every four seconds and pushes changes over an authenticated Server-Sent Events connection. Closing chat stops the connection.
+
+With a seeded app running locally on port 3000, run `node --experimental-transform-types --env-file=.env.local tests/chat-features.mts` to check both features using temporary profiles. No additional packages, database migrations or Gemini calls are needed for this test.
+
 ## Restaurant browsing and delivery tracking
 
 Open `/order?view=menu` for restaurant cards, search, cuisine filters and checkout. The [photo credits](./public/food/credits.txt) list the source and license for each representative photo. Dishes without a matching photo use the Twiggy illustration.
@@ -83,6 +91,8 @@ Use Node 24 with the supplied `data/intents.json`, `data/dishes.json` and `data/
 | `npm run eval -- --recheck=25,33,34` | Replay selected cases in `eval-local/recheck/` without replacing the full run. |
 | `npm run eval:report -- --snapshot` | Replace the tracked score file after all 40 cases have run. It omits transcripts, menus and credentials. |
 | `npm run eval:guards` | Check the real injection target and a high-value cart separately with Supabase. |
+| `npm run test:scenarios` | Run 17 chat and in-process MCP checks using temporary Supabase profiles. Includes a simulated purchase and cleanup. |
+| `npm run test:scenarios -- --live` | Also check Genie's Jain explanation and a Hinglish order with a follow-up edit. Uses Gemini API quota. |
 
 Each case starts with a fresh temporary profile and an empty cart. The default budget is ₹500 when omitted. The runner sends the supplied text to the same Genie function as web chat, using Gemini, the in-process MCP client and the seeded database. It never sends the expected answer to Gemini. It checks the orders table before removing the temporary profile. No sample grants checkout approval. Browser speech, HTTP transport and later turns are outside this score.
 

@@ -16,6 +16,12 @@ The commerce services use PostgreSQL via Supabase. Menu queries check city, open
 
 Cart writes lock the profile, recalculate totals and roll back on a conflict. A preview binds a short-lived ID to that user and a snapshot of the cart and preferences. Edits invalidate prior previews. The web model cannot call placement. The agent accepts an explicit approval with the current ID and the database consumes it once. Above ₹2,000 the first approval returns a new ID for a second approval. Orders are simulated and their status advances with elapsed time.
 
+## Preference memory and live updates
+
+Preference memory is calculated from a user's delivered receipts at request time. The database filters by profile, current restaurant city, open status and price. The existing dietary checks then remove unsuitable dishes. The response contains only the selected menu item and its frequency. No address or full order history goes to the model.
+
+The browser opens `/api/orders/[id]/events` for tracked orders. Every lookup includes the authenticated profile ID and order ID. The server uses the same lifecycle clock as My Orders and sends only the restaurant name, order ID, status and timing. Browser EventSource reconnects on stream rotation. Delivery, cancellation and component cleanup stop the subscription.
+
 ## Verification
 
 The evaluation runner uses isolated profiles and the actual chat and MCP code. It records responses and tool calls locally, checks for premature orders and removes each temporary profile. The tracked report contains scores and timings. See the README for commands, limitations and results.

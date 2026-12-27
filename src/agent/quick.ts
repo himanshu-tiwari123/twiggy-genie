@@ -3,7 +3,28 @@ import { matchesDish } from "../services/catalog.ts";
 import { menuOutput, searchOutput } from "../mcp/schemas.ts";
 
 const quantities: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+
+// Only match standalone reads. Mixed requests like "show my cart and add one" need the agent.
+export function asksForCart(text: string) {
+  const request = text.trim().toLowerCase().replace(/[.!?]+$/, "").replace(/\s+/g, " ")
+    .replace(/^(?:can|could|would) you /, "").replace(/^please /, "").replace(/ please$/, "");
+  return /^(?:(?:show(?: me)?|view|check|display|open|read|what(?:'s| is)(?: currently)? in|what do i have in|how much is) )?(?:(?:my|the) )?(?:current )?(?:carts?|basket)(?: total| summary| contents)?(?: now| again)?$/.test(request)
+    || /^(?:mera |meri )?cart (?:dikhao|mein kya hai|me kya hai)$/.test(request);
+}
 const cuisines = ["south indian", "north indian", "street food", "chinese", "desserts", "healthy", "seafood", "biryani"];
+
+// Explain obvious conflicts before search hides the dish. The cart still validates every item.
+export function dietConflict(text: string, profile: Customer) {
+  const words = text.toLowerCase().trim();
+  if (/\b(no|not|never|without|avoid|instead|or|mock|vegan|plant-based|free|alternative)\b|n't\b/.test(words)) return;
+  const request = words.match(/(?:^|[,.] |and )(?:please )?(?:order|add|get me|give me|bring me|i want) (?:(?:a|an|one|two|\d+|spicy|hyderabadi) )*(chicken|mutton|fish|prawns?|shrimp|eggs?)\b/);
+  if (!request) return;
+  const egg = request[1].startsWith("egg");
+  if (egg && profile.allergens.includes("egg")) return "You’ve marked egg as an allergen. Would you like an egg-free option?";
+  if (profile.diet === "nonveg" || (egg && profile.diet === "eggetarian")) return;
+  const diet = profile.diet === "jain" ? "Jain" : profile.diet === "veg" ? "vegetarian" : "eggetarian";
+  return "Your " + diet + " diet excludes " + request[1] + ". Would you like me to find an alternative?";
+}
 
 export function clarify(text: string, count: number) {
   if (/^(?:please )?(?:make (?:it|that)|change (?:it|that) to|i want) (?:\d+|one|two|three|four|five)(?: please)?[.!]?$/i.test(text) && count !== 1)

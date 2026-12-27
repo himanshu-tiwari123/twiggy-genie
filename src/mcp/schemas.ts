@@ -31,6 +31,13 @@ export const menuOutput = z.object({
 });
 
 export const dishId = z.string().regex(/^D\d{4}$/);
+export const usualOutput = z.object({
+  dish: z.object({
+    dish_id: dishId, name: z.string(), price: z.number(), restaurant: z.string(),
+    restaurant_id: z.string(), times: z.number().int().positive(), allergens: z.array(z.string()),
+  }).nullable(),
+});
+export type UsualDish = NonNullable<z.infer<typeof usualOutput>["dish"]>;
 export const addInput = z.strictObject({ dish_id: dishId, quantity: z.number().int().min(1).max(99).default(1) });
 export const updateInput = z.strictObject({ dish_id: dishId, quantity: z.number().int().min(0).max(99) });
 export const cartOutput = z.object({

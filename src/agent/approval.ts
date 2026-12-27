@@ -8,5 +8,5 @@ export function approvesPreview(text: string, confirmationId?: string) {
 
 export const modelTools = [
   "search_restaurants", "get_menu", "view_cart", "add_to_cart", "update_cart",
-  "preview_order", "track_order",
+  "preview_order", "track_order", "get_usual",
 ] as const;

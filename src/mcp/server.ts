@@ -3,7 +3,7 @@ import { z } from "zod";
 import { CommerceError } from "../services/cart.ts";
 import { filters, type Customer } from "../services/catalog.ts";
 import { getRestaurants } from "../services/restaurants.ts";
-import { checkout, orders, placeSchema } from "../services/orders.ts";
+import { checkout, orders, placeSchema, usualDish } from "../services/orders.ts";
 import * as schema from "./schemas.ts";
 
 // Return text for simple clients and validated structured data for agents.
@@ -36,6 +36,11 @@ export function createGenieServer(customer: Customer & { id: string }) {
     if ("closed" in data) throw new CommerceError("Restaurant closed.");
     return data;
   }
+
+  server.registerTool("get_usual", {
+    description: "Find one eligible dish from this customer's last 20 deliveries at its current price.",
+    inputSchema: empty, outputSchema: schema.usualOutput, annotations: read,
+  }, () => result(schema.usualOutput, () => usualDish(customer)));
 
   server.registerTool("search_restaurants", {
     description: "Find open restaurants in the user's city with dishes matching their profile. Prices are INR.",

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { connectDatabase } from "../db/client.ts";
 import { CommerceError, editCart, lockProfile, readCart, type Edit } from "./cart.ts";
-import { cancelBeforeSeconds, lifecycle } from "./lifecycle.ts";
+import { cancelBeforeSeconds, deliverySeconds, lifecycle } from "./lifecycle.ts";
+import { allowedDish } from "../guardrails/diet.ts";
+import type { Customer } from "./catalog.ts";
 
 let db: ReturnType<typeof connectDatabase> | undefined;
 function database() {
@@ -10,6 +12,51 @@ function database() {
 }
 
 export const placeSchema = z.object({ confirmation_id: z.uuid(), confirmed: z.literal(true) }).strict();
+
+export async function usualDish(profile: Customer & { id: string }) {
+  const sql = database();
+  // Count distinct deliveries, so one large group order doesn't dominate.
+  const candidates = await sql`
+    with recent as (
+      select id, receipt, placed_at from public.orders
+      where profile_id = ${profile.id} and cancelled_at is null
+        and placed_at <= now() - ${deliverySeconds} * interval '1 second'
+      order by placed_at desc limit 20
+    ), frequency as (
+      select item->>'dish_id' as dish_id, count(distinct recent.id)::int as times,
+             max(placed_at) as last_seen
+      from recent cross join lateral jsonb_array_elements(receipt->'items') item
+      group by item->>'dish_id'
+    )
+    select d.id as dish_id, d.name, d.price, d.veg_type, d.jain_friendly, d.allergens,
+           r.name as restaurant, r.id as restaurant_id, f.times
+    from frequency f join public.dishes d on d.id = f.dish_id
+    join public.restaurants r on r.id = d.restaurant_id
+    where r.is_open and r.city = ${profile.city} and d.price <= ${profile.budget}
+    order by f.times desc, f.last_seen desc, d.id`;
+  const dish = candidates.find(d => allowedDish(profile, {
+    veg_type: d.veg_type, jain_friendly: d.jain_friendly, allergens: d.allergens,
+  }));
+  return { dish: dish ?? null };
+}
+
+export async function activeOrderIds(id: string) {
+  const sql = database();
+  const rows = await sql`select id from public.orders where profile_id = ${id}
+    and cancelled_at is null and placed_at > now() - ${deliverySeconds} * interval '1 second'
+    order by placed_at desc limit 20`;
+  return rows.map(row => row.id as string);
+}
+
+export async function orderProgress(id: string, orderId: string) {
+  const sql = database();
+  const [row] = await sql`select receipt->>'restaurant' as restaurant, placed_at, cancelled_at,
+      extract(epoch from clock_timestamp() - placed_at)::float8 as age
+    from public.orders where profile_id = ${id} and id = ${orderId}`;
+  if (!row) return null;
+  return { order_id: orderId, restaurant: row.restaurant, placed_at: row.placed_at,
+    elapsed: Math.max(0, Math.floor(row.age)), status: lifecycle(row.age, row.cancelled_at !== null).status };
+}
 type Operation = Edit | { action: "view" } | { action: "preview" } | { action: "place"; confirmation_id: string; confirmed: true };
 
 export async function checkout(id: string, op: Operation) {
