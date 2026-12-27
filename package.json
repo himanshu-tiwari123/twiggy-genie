@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "eval": "node --experimental-transform-types --env-file=.env.local scripts/eval.mts",
+    "eval:report": "node --experimental-transform-types scripts/report.mts",
+    "eval:test": "node --experimental-transform-types tests/scoring.mts",
+    "eval:guards": "node --experimental-transform-types --env-file=.env.local tests/eval-guards.mts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

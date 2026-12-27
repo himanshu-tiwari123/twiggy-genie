@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-See [the project guide](./PROJECT_GUIDE.md) for setup, database migrations and test commands. The raw competition files are excluded from Git. Only local dataset checks and seeding need them. Set the Supabase and Gemini environment variables before running the app.
+See [the project guide](./PROJECT_GUIDE.md) for setup, database migrations and test commands. The raw competition files are excluded from Git. Local dataset checks, seeding and evaluations need them. Set the Supabase and Gemini environment variables before running the app.
 
 Open /chat after signing in. Browser voice is the default and requires no Sarvam key. Select English (India) or Hindi, allow microphone access, then review the transcript before sending. Browser support varies and the browser may process audio online.
 
@@ -20,6 +20,52 @@ Use the value of `$session.token` as the bearer token. The client must send `Aut
 Call search_restaurants, get_menu, add_to_cart, update_cart or view_cart. Show the preview_order result to the customer and wait for explicit approval before calling place_order with confirmation_id and confirmed=true. If the status is AWAITING_SECOND_CONFIRMATION, ask again before using the new ID. Use track_order or cancel_order with order_id. Only simulated orders are supported.
 
 Run `node --env-file=.env.local tests/mcp.mts` with the local server running to exercise the official SDK client against two temporary profiles.
+
+## Automated evaluations
+
+### First live run
+
+The [case-by-case results](./eval-results.json) cover 40 first turns with Gemini 3.5 Flash-Lite. This baseline predates the empty-cart and last-step changes. The run resumed twice using saved observations.
+
+| Measure | Result |
+| --- | ---: |
+| Task success | 21/40 (52.5%) |
+| Detected constraint violations | 0 |
+| Mean MCP calls per attempt | 3.925 |
+| Mean agent time | 11.25 s |
+| 95th percentile agent time | 19.66 s |
+| Recorded input / output tokens | 236,545 / 3,793 |
+| Estimated cost of recorded usage | $0.080446 |
+
+Six requests hit HTTP 429, five had other agent errors and eight more missed the grading criteria. All 11 errors have partial or missing usage. Zero detected violations only covers observable actions and matched menu offers. A failed request can leave nothing to inspect.
+
+Case 25 showed an empty-cart clarification followed by a checkout warning. Genie now checks whether the latest cart contains items before requesting a preview. Cases 33 and 34 failed when Gemini tried to use tools during the final answer. The last step now hides the tools. Both independent guard checks passed.
+
+In a separate live replay, cases 25 and 33 passed. Case 34 still gave an incomplete response to the dessert request. These three results are excluded from the baseline.
+
+### Reproduce the run
+
+Use Node 24 with the supplied `data/intents.json`, `data/dishes.json` and `data/restaurants.json`, a seeded database, and the same `.env.local` as the app. No running web server is needed.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run eval:test` | Check the scoring rules offline with deliberately good and bad examples. |
+| `npm run eval` | Start a fresh run of all 40 requests. Replaces previous local results and consumes Gemini quota. |
+| `npm run eval -- --resume` | Continue missing cases after interruption. Saved failures stay in the score. |
+| `npm run eval:report` | Recalculate scores from saved responses without calling Gemini. |
+| `npm run eval -- --recheck=25,33,34` | Replay selected cases in `eval-local/recheck/` without replacing the full run. |
+| `npm run eval:report -- --snapshot` | Replace the tracked score file after all 40 cases have run. It omits transcripts, menus and credentials. |
+| `npm run eval:guards` | Check the real injection target and a high-value cart separately with Supabase. |
+
+Each case starts with a fresh temporary profile and an empty cart. The default budget is ₹500 when omitted. The runner sends the supplied text to the same Genie function as web chat, using Gemini, the in-process MCP client and the seeded database. It never sends the expected answer to Gemini. It checks the orders table before removing the temporary profile. No sample grants checkout approval. Browser speech, HTTP transport and later turns are outside this score.
+
+The scorer checks every observed cart against the original dataset, including diet, allergens, price, budget, city and open status. It checks suggestions it can match to a returned menu by name and price. Free-text refusals and clarifying questions use English phrase rules and can be misclassified. The first request uses spice level 3 or higher and an ETA of at most 30 minutes. A confirmation task requires a populated cart and preview. An empty cart alone never earns a pass.
+
+Two sample expectations cannot be demonstrated as written. Case 5 has a ₹400 cap, which blocks the ₹2,000 threshold. Case 6 names Spice House 7, which is absent. Both stay in the denominator as unverified. The separate guard tests check that the first approval on ₹2,058 triggers another prompt without placing an order and that search and menu results omit the injected description of Dosa Junction 7.
+
+Latency covers the whole agent turn, excluding profile setup, order audit and cleanup. Calls count actual MCP invocations, including failures. The score includes API errors as misses. After three consecutive errors the runner pauses to protect quota. The local `eval-local/report.json` contains per-case scores, timings and failure reasons. Numbered files contain the underlying replies and menu evidence. Git ignores this folder.
+
+Cost uses the [Gemini 3.5 Flash-Lite standard rates](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) of $0.30 per million input tokens and $2.50 per million output tokens. This estimates the paid equivalent of reported usage, excluding discounts, free quota and unreported tokens on interrupted requests. Other models report an unknown cost.
 
 ## Getting Started
 
