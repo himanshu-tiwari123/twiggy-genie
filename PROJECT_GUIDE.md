@@ -62,3 +62,42 @@ Google is paused. Set ENABLE_GOOGLE=true after configuring the provider to show 
 - The account form saves address, city, diet, allergens and budget. The server obtains the user ID from Supabase. The shared validation rules are in src/lib/profile.ts.
 - POST /api/eval/token with JSON such as `{"diet":"veg","city":"Delhi","allergens":["peanut"],"budget":500}`. Each call creates an independent evaluation profile and returns a bearer token valid for 24 hours. Only the token hash is stored. The MCP endpoint is still pending.
 - Run `node tests/password.mts` for simulated signup and login. Run `node --env-file=.env.local tests/eval.mts` against the local development server on port 3000 for the live database checks. It removes its temporary profiles.
+
+## Fourth milestone — ordering
+
+Start with a saved profile and visit `/order`. The page shows open restaurants in your city and filters dishes using your diet, allergens and budget. The estimated delivery time adds kitchen prep to travel at 20 km/h. Without delivery coordinates, the travel estimate uses the average restaurant position for your city. It does not geocode addresses.
+
+### How the code fits together
+
+| File | Why it exists |
+| --- | --- |
+| src/db/commerce.sql and scripts/commerce.mts | Create three private tables. Run `node --env-file=.env.local scripts/commerce.mts` once after the profile migration on a new database. |
+| src/guardrails/diet.ts | Shares one diet and allergen check between search and checkout. |
+| src/services/catalog.ts and restaurants.ts | Load restaurants and calculate matching dishes and estimates. |
+| src/services/cart.ts | Locks one customer's profile during an edit, checks current menu prices and rolls back unsafe changes. |
+| src/services/orders.ts | Issues a preview, confirms the actual contents and saves a receipt. Also tracks and cancels orders. |
+| src/services/lifecycle.ts | Calculates status from elapsed seconds. Refreshing the page never restarts the clock. |
+| src/app/api/commerce.ts | Checks the signed-in profile or evaluation token before running a cart or order operation. |
+| src/app/order | Displays the menu, cart, review step and last 20 orders. The tracker checks active orders every five seconds. |
+
+### API quick reference
+
+Send a signed-in session cookie or `Authorization: Bearer <token>`. Prices are in rupees. No payment is taken.
+
+| Request | Example or effect |
+| --- | --- |
+| GET /api/restaurants | Filter with q, cuisine, min_rating, veg, min_spice, max_price, max_eta and optional lat/lng. |
+| GET /api/restaurants/R001/menu | Returns eligible dishes from that restaurant. |
+| GET /api/cart | Shows current quantities and total. |
+| POST /api/cart | Send `{"action":"add","dish_id":"D0001","quantity":1}`. Use set for an absolute quantity, remove with just the dish ID, or clear with just the action. |
+| POST /api/orders/preview | Returns the current cart and a confirmation_id valid for five minutes. |
+| POST /api/orders | Send `{"confirmation_id":"<id>","confirmed":true}` only after the customer approves the preview. |
+| GET /api/orders | Shows recent receipts and current statuses. |
+| GET /api/orders/{id} | Tracks one order. |
+| DELETE /api/orders/{id} | Cancels before preparation begins. The receipt remains in history. |
+
+One restaurant per cart. Budget is a hard limit. For an allowed total above ₹2,000 the first approval returns AWAITING_SECOND_CONFIRMATION with a different ID. Ask again before submitting that ID. Editing the cart or obtaining a new preview invalidates the old ID. Placement consumes the ID, saves the receipt and clears the cart together. If any part fails, the transaction rolls back.
+
+The demo starts at PLACED, then reaches ACCEPTED at 30 seconds, PREPARING at 60, OUT_FOR_DELIVERY at 90 and DELIVERED at 120. Cancellation is available for the first 60 seconds. This accelerated clock is separate from the estimated delivery time.
+
+With the local server running, use `node --env-file=.env.local tests/catalog.mts` and `node --env-file=.env.local tests/commerce.mts`. The latter changes the age of its own temporary test order to verify every stage without waiting two minutes.
