@@ -137,7 +137,7 @@ export function GenieChat() {
         {cart?.restaurant ? <p className="mt-5 font-bold">{cart.restaurant}</p> :
           <div className="empty"><span><Icon name="bag"/></span><strong>Your cart is empty</strong>
             <p>Ask Genie for a recommendation or pick something from a menu.</p>
-            <Link href="/order">Browse menus <Icon name="arrow"/></Link></div>}
+            <Link href="/order?view=menu">Browse menus <Icon name="arrow"/></Link></div>}
         {cart?.items.map(i => <div key={i.dish_id} className="my-4 flex justify-between gap-2 text-sm">
           <span>{i.quantity} × {i.name}</span><strong>₹{i.subtotal}</strong>
         </div>)}
@@ -153,7 +153,6 @@ export function GenieChat() {
           <button className="w-full cursor-pointer underline" disabled={busy} onClick={() => submit("no")}>No, keep editing</button>
         </div>}
         {order && <Link className="my-3 block font-bold text-orange-800 underline" href="/order">Track my order →</Link>}
-        <p className="mt-5 text-xs text-center text-stone-600">Demo only · No charges or real deliveries</p>
       </aside>
     </div>
   );

@@ -5,7 +5,8 @@ import { lifecycle, stages } from "../src/services/lifecycle.ts";
 
 const sql = connectDatabase().$client;
 const hashes: string[] = [];
-const api = "http://127.0.0.1:3000/api";
+const port = Number(process.env.TEST_PORT || 3000);
+const api = "http://127.0.0.1:" + port + "/api";
 async function customer(budget: number, city = "Bengaluru") {
   const response = await fetch(api + "/eval/token", {
     method: "POST", headers: {"Content-Type":"application/json"},
@@ -59,6 +60,11 @@ try {
   await a("/orders", yes(current.confirmation_id), 409);
   assert.equal((await a("/cart")).total, 0);
   const path = "/orders/" + order.order_id;
+  const tracking = await a(path);
+  const [pickup] = await sql`select lat,lng from public.restaurants where id=${tracking.receipt.restaurant_id}`;
+  assert.equal(tracking.lat, pickup.lat);
+  assert.equal(tracking.lng, pickup.lng);
+  assert(tracking.elapsed >= 0);
   await b(path, undefined, 404);
   await b(path, undefined, 409, "DELETE");
   assert.equal((await a(path, undefined, 200, "DELETE")).status, "CANCELLED");

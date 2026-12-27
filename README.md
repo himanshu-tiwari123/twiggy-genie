@@ -1,5 +1,15 @@
 # Twiggy Genie
 
+## Restaurant browsing and delivery tracking
+
+Open `/order?view=menu` for restaurant cards, search, cuisine filters and checkout. The [photo credits](./public/food/credits.txt) list the source and license for each representative photo. Dishes without a matching photo use the Twiggy illustration.
+
+Open `/order` to track an active order or inspect a past receipt. The restaurant marker uses the catalog coordinates. Tap the map to mark the delivery address or select **Use my location**. This pin stays in the current view. Changing it does not edit the order or your saved address.
+
+The map loads [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/). **Show road route** sends the two coordinates to [FOSSGIS routing](https://routing.openstreetmap.de/about.html), which logs requests. The app does not send the saved address text. A dashed line represents a direct connection. The scooter follows the simulated order clock during the final delivery stage. Status updates continue if maps are unavailable. Public services are for light use. Before scaling, configure a dedicated tile and routing provider.
+
+Run `node tests/map.mts` to test map coordinates and route interpolation against the supplied dataset.
+
 Read [the architecture overview](./ARCHITECTURE.md) for the agent, MCP and order approval flow.
 
 ## Vercel deployment

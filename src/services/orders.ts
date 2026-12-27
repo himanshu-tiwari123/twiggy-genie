@@ -61,12 +61,14 @@ export async function orders(id: string, orderId?: string, cancel = false) {
     if (!row) throw new CommerceError("Order unavailable or cancellation window closed");
     return { ...row, ...lifecycle(0, true) };
   }
-  const rows = await sql`select id as order_id, receipt, placed_at, cancelled_at,
+  const rows = await sql`select o.id as order_id, receipt, placed_at, cancelled_at,
+    r.lat, r.lng, r.cuisine,
     extract(epoch from clock_timestamp() - placed_at)::float8 as age
-    from public.orders where profile_id = ${id} ${orderId ? sql`and id = ${orderId}` : sql``}
+    from public.orders o left join public.restaurants r on r.id = (o.receipt->>'restaurant_id')
+    where o.profile_id = ${id} ${orderId ? sql`and o.id = ${orderId}` : sql``}
     order by placed_at desc limit 20`;
   const results = rows.map(({ age, cancelled_at, ...order }) => ({
-    ...order, ...lifecycle(age, cancelled_at !== null),
+    ...order, elapsed: Math.max(0, Math.floor(age)), ...lifecycle(age, cancelled_at !== null),
   }));
   if (!orderId) return { orders: results };
   if (!results.length) throw new CommerceError("Order not found", 404);

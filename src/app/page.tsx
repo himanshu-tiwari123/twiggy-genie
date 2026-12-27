@@ -35,7 +35,7 @@ export default function Home() {
         <h1>Good food,<br/><em>just ask.</em></h1>
         <p>Tell Genie what you crave, what to avoid, and how much you want to spend.</p>
         <div className="actions"><Link href="/chat">Ask Genie <Icon name="arrow"/></Link>
-          <Link href="/order">Explore menus</Link></div>
+          <Link href="/order?view=menu">Explore menus</Link></div>
       </section>
       <h2 className="display my-6">Where we deliver</h2>
       <Suspense fallback={<p>{cities.join(" · ")}</p>}><Availability /></Suspense>

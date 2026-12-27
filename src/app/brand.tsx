@@ -19,10 +19,11 @@ export function Brand() {
   return <Link className="wordmark" href="/"><span><Icon name="spark"/></span>Twiggy <em>Genie</em></Link>;
 }
 
-export function Header({page}: {page: "home" | "chat" | "order" | "account"}) {
+export function Header({page}: {page: "home" | "chat" | "order" | "account" | "menu"}) {
   return <header className="mast"><Brand/><nav>
     {page !== "home" && <Link aria-current={page === "chat" ? "page" : undefined} href="/chat"><Icon name="spark"/>Ask Genie</Link>}
-    <Link aria-current={page === "order" ? "page" : undefined} href="/order"><Icon name="bag"/>Menu & orders</Link>
+    <Link aria-current={page === "menu" ? "page" : undefined} href="/order?view=menu">Restaurants</Link>
+    <Link aria-current={page === "order" ? "page" : undefined} href="/order"><Icon name="bag"/>My orders</Link>
     <Link aria-current={page === "account" ? "page" : undefined} href="/account"><Icon name="user"/>{page === "home" ? "Account" : "Preferences"}</Link>
   </nav></header>;
 }
