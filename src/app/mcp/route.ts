@@ -1,11 +1,11 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { mcpIdentity } from "@/mcp/identity";
 import { createGenieServer } from "@/mcp/server";
+import { appOrigin } from "@/lib/supabase/config";
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
-  const trusted = process.env.SITE_URL || "http://localhost:3000";
-  if (origin && origin !== new URL(trusted).origin) {
+  if (origin && origin !== appOrigin()) {
     return Response.json({ error: "Untrusted origin" }, { status: 403 });
   }
   const customer = await mcpIdentity(request.headers.get("authorization"));

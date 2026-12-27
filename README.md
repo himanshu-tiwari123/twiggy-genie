@@ -1,5 +1,15 @@
 # Twiggy Genie
 
+Read [the architecture overview](./ARCHITECTURE.md) for the agent, MCP and order approval flow.
+
+## Vercel deployment
+
+Import the existing GitHub repository into Vercel with the Next.js preset and Node 24. Set `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `GOOGLE_GENERATIVE_AI_API_KEY` in the production environment. Use the seeded Supabase project. Keep the database password and Gemini key server-side. No dataset upload or build-time database setup is needed.
+
+The app uses `SITE_URL` if set, then Vercel's production domain. In Supabase Authentication → URL Configuration, set the Site URL to the HTTPS production origin and add its `/auth/callback` URL to the redirect allowlist. Keep the localhost callback for local development. If using a custom domain set `SITE_URL` to that origin and redeploy.
+
+Check that signed-out POST requests to `/mcp` return 401, then try a test token as described below. Verify that the deployed chat can sign in, show a preview and wait for approval.
+
 See [the project guide](./PROJECT_GUIDE.md) for setup, database migrations and test commands. The raw competition files are excluded from Git. Local dataset checks, seeding and evaluations need them. Set the Supabase and Gemini environment variables before running the app.
 
 Open /chat after signing in. Browser voice is the default and requires no Sarvam key. Select English (India) or Hindi, allow microphone access, then review the transcript before sending. Browser support varies and the browser may process audio online.

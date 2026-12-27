@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { clarify, parseRequest } from "../src/agent/quick.ts";
+import { appOrigin, callbackUrl } from "../src/lib/supabase/config.ts";
+
+const profile = { city: "Delhi", diet: "veg", budget: 400, allergens: ["peanut"] } as const;
+const user = { ...profile, allergens: ["peanut" as const] };
+assert.equal(parseRequest("Recommend desserts under ₹180", user)?.filters?.max_price, 179);
+assert.equal(parseRequest("order 3 masala dosas", user)?.filters?.max_price, 133);
+assert.equal(parseRequest("show me two masala dosas", user)?.add, false);
+assert.equal(parseRequest("order a pizza without mushrooms", user), undefined);
+assert.equal(parseRequest("order vegetarian dinner without dairy", user), undefined);
+assert.equal(parseRequest("no peanuts", user), undefined);
+assert.match(parseRequest("get me peanut chikki", user)?.refusal ?? "", /peanut allergy/);
+assert.equal(parseRequest("get me jain dinner", user), undefined);
+assert.equal(parseRequest("two pizzas from Pizza House", user)?.add, undefined);
+assert.equal(clarify("Make it 3", 1), undefined);
+assert.match(clarify("Make it 3", 0) ?? "", /which dish/i);
+delete process.env.SITE_URL;
+process.env.VERCEL_PROJECT_PRODUCTION_URL = "demo.vercel.app";
+assert.equal(callbackUrl(), "https://demo.vercel.app/auth/callback");
+process.env.SITE_URL = "https://example.org/";
+assert.equal(appOrigin(), "https://example.org");
+console.log("Passed request parsing and deployment URL checks.");

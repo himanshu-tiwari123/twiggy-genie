@@ -7,9 +7,13 @@ export function authConfig() {
 }
 
 // Use a trusted app origin rather than a host supplied by a request.
+export function appOrigin() {
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  return new URL(process.env.SITE_URL || (host ? "https://" + host : "http://localhost:3000")).origin;
+}
+
 export function callbackUrl() {
-  const origin = process.env.SITE_URL || "http://localhost:3000";
-  return new URL("/auth/callback", origin).href;
+  return new URL("/auth/callback", appOrigin()).href;
 }
 
 export async function googleEnabled() {

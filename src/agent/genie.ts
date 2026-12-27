@@ -3,6 +3,7 @@ import { streamText, tool, isStepCount } from "ai";
 import { z } from "zod";
 import { openSession } from "./session.ts";
 import { checkMeal, dishList } from "./meal.ts";
+import { clarify, quickMeal } from "./quick.ts";
 import { approvesPreview, type modelTools } from "./approval.ts";
 import * as schema from "../mcp/schemas.ts";
 import type { Customer } from "../services/catalog.ts";
@@ -62,6 +63,8 @@ export async function chat(profile: Customer & { id: string }, input: z.infer<ty
     }
     const cart = schema.cartOutput.parse(await run("view_cart", {}));
     send({ type: "cart", cart });
+    const question = clarify(input.text, cart.items.length);
+    if (question && !input.history.length) return say(question);
     const names = dishList(input.text);
     if (!cart.items.length && names.length) {
       const question = await checkMeal(names, profile.city, run);
@@ -85,6 +88,24 @@ export async function chat(profile: Customer & { id: string }, input: z.infer<ty
       return output;
     };
 
+    async function preview() {
+      const review = schema.previewOutput.safeParse(await run("preview_order", {}));
+      if (review.success) {
+        const { confirmation_id, ...summary } = review.data;
+        send({ type: "cart", cart: schema.cartOutput.parse(summary) });
+        send({ type: "preview", id: confirmation_id, second: false });
+      } else say("\nNo checkout available. Check your cart before ordering.");
+    }
+    if (!cart.items.length && !input.history.length && !input.confirmation_id) {
+      const match = await quickMeal(input.text, profile, run);
+      if (match) {
+        if (!match.item) return say(match.text);
+        await edit("add_to_cart", match.item);
+        if (!changed) return say("I couldn’t add that dish. Please check your preferences and budget.");
+        say("Added " + match.item.quantity + " × " + match.text + ". Please review your cart.");
+        return await preview();
+      }
+    }
     const stream = streamText({
       model: google.chat(modelName),
       maxRetries: 0, maxOutputTokens: 1200, abortSignal: signal,
@@ -149,12 +170,7 @@ export async function chat(profile: Customer & { id: string }, input: z.infer<ty
       }
     }
     if (hasItems && (changed || wantsPreview)) {
-      const review = schema.previewOutput.safeParse(await run("preview_order", {}));
-      if (review.success) {
-        const { confirmation_id, ...summary } = review.data;
-        send({ type: "cart", cart: schema.cartOutput.parse(summary) });
-        send({ type: "preview", id: confirmation_id, second: false });
-      } else say("\nNo checkout available. Check your cart before ordering.");
+      await preview();
     } else if (!wroteText) {
       say(changed ? "Your cart is now empty." : "I couldn’t finish checking that request. Your cart is unchanged. Should I try again?");
     }

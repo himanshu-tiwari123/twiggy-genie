@@ -52,7 +52,7 @@ async function run(intent: typeof intents[number]) {
     const orders = await sql`select id from public.orders where profile_id=${profile.id}`;
     return {
       id: intent.id, model: modelName, ms, steps, inputTokens, outputTokens, error,
-      incompleteUsage: missingUsage || !steps || !!error,
+      incompleteUsage: missingUsage || !!error,
       tools: events.filter(e => e.type === "tool").map(e => e.name),
       reply: events.filter(e => e.type === "text").map(e => e.text).join(""),
       carts: events.filter(e => e.type === "cart").map(e => e.cart),
