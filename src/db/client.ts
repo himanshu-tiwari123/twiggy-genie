@@ -7,6 +7,7 @@ export function connectDatabase() {
   if (!url) throw new Error("Missing DATABASE_URL");
   const client = postgres(url, {
     max: 1,
+    idle_timeout: 5,
     connect_timeout: 15,
     ssl: { ca: readFileSync("certs/supabase.crt", "utf8"), rejectUnauthorized: true },
     onnotice: () => {},
