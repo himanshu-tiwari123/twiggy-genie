@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "./browser-speech";
 import { SarvamVoice } from "./sarvam-voice";
+import { Icon } from "../brand";
 
 type Props = { reply: string; onText: (text: string) => void; disabled: boolean };
 
@@ -71,7 +72,7 @@ function BrowserVoice({ reply, onText, disabled }: Props) {
     synth.speak(line);
   }
 
-  return <div className="flex flex-wrap items-center gap-3 px-5 pb-4 text-xs">
+  return <div className="voice flex flex-wrap items-center gap-3 px-5 pb-4 text-xs">
     <select aria-label="Voice language" className="rounded-lg border border-green-950/20 p-2"
       value={lang} onChange={e => setLang(e.target.value)} disabled={mode !== "ready"}>
       <option value="en-IN">English (India)</option>
@@ -79,12 +80,12 @@ function BrowserVoice({ reply, onText, disabled }: Props) {
     </select>
     <button type="button" className="cursor-pointer font-bold text-orange-800 disabled:opacity-50"
       disabled={mode !== "listening" && (disabled || mode === "speaking")} onClick={record}>
-      {mode === "listening" ? "● Stop listening" : "Record voice"}
+      <Icon name="mic"/>{mode === "listening" ? "Stop listening" : "Record voice"}
     </button>
     {reply && <button type="button" className="cursor-pointer font-bold disabled:opacity-50"
       disabled={mode !== "speaking" && (disabled || mode === "listening")} onClick={speak}>
       {mode === "speaking" ? "Stop playback" : "Read aloud"}
     </button>}
-    <span role="status">{mode === "listening" ? "Listening…" : notice || "Browser voice · 20s max"}</span>
+    <span role="status">{mode === "listening" ? "Listening…" : notice || "Up to 20 seconds"}</span>
   </div>;
 }

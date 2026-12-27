@@ -6,6 +6,7 @@ const profile = { city: "Delhi", diet: "veg", budget: 400, allergens: ["peanut"]
 const user = { ...profile, allergens: ["peanut" as const] };
 assert.equal(parseRequest("Recommend desserts under ₹180", user)?.filters?.max_price, 179);
 assert.equal(parseRequest("order 3 masala dosas", user)?.filters?.max_price, 133);
+assert.equal(parseRequest("order 10 paneer biryanis for the office", user)?.filters?.max_price, 40);
 assert.equal(parseRequest("show me two masala dosas", user)?.add, false);
 assert.equal(parseRequest("order a pizza without mushrooms", user), undefined);
 assert.equal(parseRequest("order vegetarian dinner without dairy", user), undefined);

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Header } from "../brand";
 import { useEffect, useState } from "react";
 import { api, type Cart, type Dish, type Order, type Preview, type Restaurant } from "./api";
 import { Tracker } from "./tracker";
@@ -62,11 +63,8 @@ export default function OrderPage() {
   const second = preview?.status === "AWAITING_SECOND_CONFIRMATION";
   const basket = preview ?? cart;
   return (
-    <main className="mx-auto max-w-6xl px-5 py-9">
-      <header className="mb-10 flex justify-between">
-        <Link href="/" className="text-xl font-black text-orange-800">✦ Twiggy Genie</Link>
-        <Link href="/account" className="font-semibold underline">My preferences</Link>
-      </header>
+    <main className="shell browse">
+      <Header page="order"/>
       {error && <p role="alert" className="sticky top-2 z-10 mb-4 rounded-xl bg-orange-100 p-4 text-orange-950">
         {error} {!cart && <Link href="/account" className="underline">Open account</Link>}
       </p>}

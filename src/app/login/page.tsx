@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Brand } from "../brand";
 import { Suspense } from "react";
 import { authConfig, googleEnabled } from "@/lib/supabase/config";
 import { googleLogin } from "./actions";
@@ -37,8 +37,8 @@ async function GoogleButton() {
 
 export default function LoginPage({ searchParams }: Props) {
   return (
-    <main className="mx-auto max-w-md px-6 py-16">
-      <Link href="/" className="font-bold text-orange-800">✦ Twiggy Genie</Link>
+    <main className="auth-page">
+      <div className="feast auth-art"><Brand/><p>Something <em>delicious</em><br/>is waiting.</p></div>
       <section className="mt-8 rounded-3xl border border-green-900/10 bg-white p-7 shadow-sm">
         {authConfig() ? <>
           <Suspense fallback={null}><LoginNotice searchParams={searchParams} /></Suspense>

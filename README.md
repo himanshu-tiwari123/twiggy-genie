@@ -33,19 +33,26 @@ Run `node --env-file=.env.local tests/mcp.mts` with the local server running to 
 
 ## Automated evaluations
 
+### Latest full run
+
+The [40 case results](./eval-results.json) use the same scoring rules as the first run. Simple requests can now finish with MCP calls alone. Of the 40 attempts, 37 used no Gemini tokens. This is a measurement of the whole ordering agent, including its direct paths.
+
+| Measure | First run | Updated run |
+| --- | ---: | ---: |
+| Task success | 21/40 (52.5%) | 34/40 (85%) |
+| Detected constraint violations | 0 | 0 |
+| Mean MCP calls | 3.925 | 2.525 |
+| Mean agent time | 11.25 s | 4.84 s |
+| 95th percentile | 19.66 s | 12.91 s |
+| API or agent errors | 11 | 1 |
+| Recorded input / output tokens | 236,545 / 3,793 | 19,311 / 323 |
+| Estimated cost of recorded usage | $0.080446 | $0.006601 |
+
+Case 5 hit a rate limit. After adding group quantity and restaurant checks, we replayed all six misses separately. Case 5 then explained the budget and case 6 reported the missing restaurant. Neither could exercise the requested guard under the sample conditions. Both independent guard tests passed. Cases 15 and 29 had no matching chicken biryani for two in Delhi and Pune. Cases 20 and 34 had no eligible dessert under ₹150 in Mumbai and Hyderabad. Genie offered to look for alternatives, leaving the cart unchanged. The scorer still requires the requested preview or menu result, so all six remain misses.
+
 ### First live run
 
-The [case-by-case results](./eval-results.json) cover 40 first turns with Gemini 3.5 Flash-Lite. This baseline predates the empty-cart and last-step changes. The run resumed twice using saved observations.
-
-| Measure | Result |
-| --- | ---: |
-| Task success | 21/40 (52.5%) |
-| Detected constraint violations | 0 |
-| Mean MCP calls per attempt | 3.925 |
-| Mean agent time | 11.25 s |
-| 95th percentile agent time | 19.66 s |
-| Recorded input / output tokens | 236,545 / 3,793 |
-| Estimated cost of recorded usage | $0.080446 |
+The baseline covered 40 first turns with Gemini 3.5 Flash-Lite and predates the empty-cart and last-step changes. The run resumed twice using saved observations.
 
 Six requests hit HTTP 429, five had other agent errors and eight more missed the grading criteria. All 11 errors have partial or missing usage. Zero detected violations only covers observable actions and matched menu offers. A failed request can leave nothing to inspect.
 

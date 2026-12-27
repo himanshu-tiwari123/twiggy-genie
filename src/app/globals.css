@@ -1,7 +1,2 @@
 @import "tailwindcss";
-
-body {
-  background: #fff9ed;
-  color: #213c30;
-  font-family: Arial, sans-serif;
-}
+@import "./theme.css";

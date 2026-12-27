@@ -5,10 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import type { ChatEvent } from "@/agent/genie";
 import { api, type Cart } from "../order/api";
 import { Voice } from "./voice";
+import { Icon } from "../brand";
 
 type Turn = { role: "user" | "assistant"; content: string; tools: string[] };
 type Review = { id: string; second: boolean };
-const examples = ["Find spicy vegetarian food under ₹300", "What can I get in 30 minutes?", "Show me my cart"];
+const examples = [
+  ["leaf", "Spicy & vegetarian", "Find spicy vegetarian food under ₹300"],
+  ["clock", "In a hurry", "What can I get in 30 minutes?"],
+  ["spark", "Sweet tooth", "Show me desserts under ₹200"],
+] as const;
 
 export function GenieChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -32,7 +37,7 @@ export function GenieChat() {
   }, []);
 
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (log.current && turns.length) log.current.scrollTop = log.current.scrollHeight;
   }, [turns, review]);
 
   async function submit(raw: string) {
@@ -92,21 +97,24 @@ export function GenieChat() {
   }
 
   return (
-    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_310px]">
-      <section className="flex min-w-0 flex-col overflow-hidden rounded-3xl border border-green-900/10 bg-white shadow-sm">
-        <div className="flex items-center gap-3 border-b border-green-950/10 p-5">
-          <span className="rounded-2xl bg-orange-100 px-3 py-2 text-xl text-orange-700">✦</span>
-          <div><h1 className="font-bold">Genie</h1><p className="text-xs text-green-800">Food assistant · {cart?.city ?? "Twiggy"}</p></div>
+    <div className="desk">
+      <section className="conversation">
+        <div className="chat-bar">
+          <span className="avatar"><Icon name="spark"/></span>
+          <div><h1>Genie</h1><p>{busy ? "Checking your request…" : "AI food assistant"}</p></div>
+          {cart && <Link href="/account"><Icon name="pin"/>{cart.city}</Link>}
+          <a className="cart-jump" href="#basket"><Icon name="bag"/>₹{cart?.total ?? 0}</a>
         </div>
-        <div ref={log} role="log" className="h-[52dvh] space-y-5 overflow-y-auto p-5">
-          {!turns.length && <div className="py-6">
-            <h2 className="text-3xl font-bold tracking-tight">What are you craving?</h2>
-            <p className="mt-2 mb-6 text-sm">Tell me a dish, a budget, or how soon you want to eat.</p>
-            {examples.map(example => <button key={example} onClick={() => submit(example)}
-              className="my-2 block cursor-pointer rounded-2xl border border-green-900/20 px-4 py-3 text-left text-sm hover:bg-orange-50">{example} ↗</button>)}
+        <div ref={log} role="log" className="chat-log space-y-5">
+          {!turns.length && <div>
+            <div className="feast welcome"><h2>What are you<br/><em>craving?</em></h2>
+              <p>Tell me a dish, a budget or a delivery time.</p></div>
+            <div className="eyebrow prompts-title">Try asking Genie</div>
+            <div className="prompts">{examples.map(([icon,title,example]) => <button key={example} onClick={() => submit(example)}>
+              <Icon name={icon}/><strong>{title}</strong><small>{example}</small></button>)}</div>
           </div>}
           {turns.map((turn, index) => <div key={index} className={turn.role === "user"
-            ? "ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-sm bg-green-950 px-4 py-3 text-white" : "max-w-[94%]"}>
+            ? "ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-sm bg-green-950 px-4 py-3 text-white" : "reply max-w-[94%]"}>
             {turn.tools.length > 0 && <details className="mb-2 text-xs text-green-800">
               <summary className="cursor-pointer">{turn.tools.length} tool calls · {turn.tools.at(-1)?.replaceAll("_"," ")}</summary>
               <ol className="mt-1 list-inside list-decimal font-mono">{turn.tools.map((t,i) => <li key={i}>{t}</li>)}</ol>
@@ -115,21 +123,27 @@ export function GenieChat() {
           </div>)}
         </div>
         {error && <p role="alert" className="mx-4 rounded-xl bg-orange-50 p-3 text-sm text-orange-900">{error} <Link href="/account" className="underline">Account</Link></p>}
-        <form className="m-4 flex items-center gap-2 rounded-2xl border border-green-900/25 p-2" onSubmit={e => {e.preventDefault(); void submit(draft);}}>
-          <input aria-label="Message Genie" className="min-w-0 flex-1 p-2 outline-green-800" placeholder="Ask Genie…" value={draft}
+        {review && <a className="mobile-review" href="#basket">Review your order · ₹{cart?.total} ↓</a>}
+        <form className="composer" onSubmit={e => {e.preventDefault(); void submit(draft);}}>
+          <input aria-label="Message Genie" className="min-w-0 flex-1 p-2" placeholder="Message Genie…" value={draft}
             onChange={e => setDraft(e.target.value)} maxLength={1200} />
-          <button disabled={busy || !draft.trim()} className="cursor-pointer rounded-xl bg-orange-700 px-4 py-3 font-bold text-white disabled:opacity-50">Send ↑</button>
+          <button aria-label="Send message" disabled={busy || !draft.trim()}><Icon name="arrow"/></button>
         </form>
         <Voice disabled={busy} reply={turns.at(-1)?.content ?? ""}
           onText={text => setDraft(current => (current + " " + text).trim())} />
       </section>
-      <aside className="self-start rounded-3xl border border-green-900/10 bg-white p-5 shadow-sm">
-        <h2 className="text-xl font-bold">{review ? "Review your order" : "Your cart"}</h2>
-        <p className="mt-2 text-sm">{cart?.restaurant || "Your picks will appear here."}</p>
+      <aside id="basket" className="basket">
+        <h2><Icon name="bag"/>{review ? "Review your order" : "Your cart"}<span>{cart?.items.reduce((n,i)=>n+i.quantity,0) ?? 0}</span></h2>
+        {cart?.restaurant ? <p className="mt-5 font-bold">{cart.restaurant}</p> :
+          <div className="empty"><span><Icon name="bag"/></span><strong>Your cart is empty</strong>
+            <p>Ask Genie for a recommendation or pick something from a menu.</p>
+            <Link href="/order">Browse menus <Icon name="arrow"/></Link></div>}
         {cart?.items.map(i => <div key={i.dish_id} className="my-4 flex justify-between gap-2 text-sm">
           <span>{i.quantity} × {i.name}</span><strong>₹{i.subtotal}</strong>
         </div>)}
         <div className="my-4 flex justify-between border-t border-green-900/10 pt-4 font-bold"><span>Total</span><span>₹{cart?.total ?? 0}</span></div>
+        {cart && <div className="budget"><progress aria-label="Budget used" value={cart.total} max={cart.budget}/>
+          <span>₹{Math.max(0,cart.budget-cart.total)} left of ₹{cart.budget}</span><Link href="/account">Edit budget</Link></div>}
         {cart?.blocked && <p role="alert">{cart.blocked}</p>}
         {review && <div className="space-y-3">
           <p className="text-sm">{review.second ? "Over ₹2,000. Confirm this total again?" : "Place this simulated order?"}</p>
@@ -139,7 +153,7 @@ export function GenieChat() {
           <button className="w-full cursor-pointer underline" disabled={busy} onClick={() => submit("no")}>No, keep editing</button>
         </div>}
         {order && <Link className="my-3 block font-bold text-orange-800 underline" href="/order">Track my order →</Link>}
-        <p className="mt-5 text-xs">Demo only · No charges or real deliveries</p>
+        <p className="mt-5 text-xs text-center text-stone-600">Demo only · No charges or real deliveries</p>
       </aside>
     </div>
   );

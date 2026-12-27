@@ -39,7 +39,7 @@ export function parseRequest(text: string, profile: Customer) {
 
   const action = words.match(/^(order|add|get me|bring me|give me|i want|show me|find|suggest|recommend) /)?.[1];
   if (action) words = words.slice(action.length + 1);
-  words = words.replace(/^an? /, "");
+  words = words.replace(/^an? /, "").replace(/ for (?:the |my )?(?:office|team|family|group)$/, "");
   const qty = words.match(/^(one|two|three|four|five|[1-9]\d?) | for (one|two|three|four|five|[1-9]\d?)$/);
   const amount = qty?.[1] ?? qty?.[2] ?? "one";
   const quantity = quantities[amount] ?? Number(amount);
@@ -60,6 +60,13 @@ export function parseRequest(text: string, profile: Customer) {
 
 export async function quickMeal(text: string, profile: Customer,
   run: (name: "search_restaurants" | "get_menu", args: Record<string, unknown>) => Promise<unknown>) {
+  const restaurant = text.match(/^(?:order|get me something|show me food) from ([\w '&-]{2,60})(?:,.*)?$/i)?.[1]?.trim();
+  if (restaurant) {
+    const places = searchOutput.parse(await run("search_restaurants", { q: restaurant }));
+    if (!places.restaurants.length) return { text: "I couldn’t find an open " + restaurant +
+      " matching your preferences in " + profile.city + ". Would you like another restaurant?" };
+    return;
+  }
   const plan = parseRequest(text, profile);
   if (!plan) return;
   if (plan.refusal) return { text: plan.refusal };

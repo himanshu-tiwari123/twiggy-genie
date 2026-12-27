@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Header } from "../brand";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
@@ -8,8 +9,8 @@ import { ProfileForm } from "./profile-form";
 
 export default function AccountPage() {
   return (
-    <main className="mx-auto max-w-lg px-6 py-16">
-      <Link href="/" className="font-bold text-orange-800">✦ Twiggy Genie</Link>
+    <main className="shell profile">
+      <Header page="account"/>
       <Suspense fallback={<p>Checking your account…</p>}>
         <Account />
       </Suspense>
